@@ -1,0 +1,76 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  VERSION: 0.1.0
+
+jobs:
+  build:
+    name: Build, check and package
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version && sw_vers
+
+      - name: Unit tests
+        run: swift test
+
+      - name: Build app and disk image
+        run: BUILD_NUMBER="$GITHUB_RUN_NUMBER" ./Scripts/build.sh
+
+      - name: Self-test
+        run: build/Jack.app/Contents/MacOS/Jack --selftest
+
+      - name: Launch check
+        run: |
+          build/Jack.app/Contents/MacOS/Jack &
+          PID=$!
+          sleep 10
+          kill -0 "$PID"
+          echo "Jack was still running after 10 seconds"
+          kill "$PID"
+
+      - name: Mount check
+        run: |
+          hdiutil attach "build/Jack-$VERSION.dmg" -nobrowse -mountpoint /tmp/jackdmg
+          ls -la /tmp/jackdmg
+          test -x /tmp/jackdmg/Jack.app/Contents/MacOS/Jack
+          lipo -archs /tmp/jackdmg/Jack.app/Contents/MacOS/Jack
+          hdiutil detach /tmp/jackdmg
+
+      - name: Panel picture
+        continue-on-error: true
+        run: build/Jack.app/Contents/MacOS/Jack --snapshot build/panel.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jack
+          path: |
+            build/*.dmg
+            build/panel.png
+
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$VERSION"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" "build/Jack-$VERSION.dmg" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Jack $VERSION" \
+            --notes "First build of Jack. Not signed with an Apple developer identity: after dragging Jack to Applications, right-click it and choose Open the first time."
