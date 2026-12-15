@@ -43,13 +43,20 @@ enum Snapshot {
         let view = PanelView()
             .environmentObject(AppModel(preview: true))
             .background(Color(nsColor: .windowBackgroundColor))
-        let renderer = ImageRenderer(content: view)
-        renderer.scale = 2
-        guard let image = renderer.nsImage,
-              let tiff = image.tiffRepresentation,
-              let bitmap = NSBitmapImageRep(data: tiff),
-              let png = bitmap.representation(using: .png, properties: [:]) else {
+        let frame = NSRect(x: 0, y: 0, width: 380, height: 600)
+        let host = NSHostingView(rootView: view)
+        host.frame = frame
+        // An off-screen window gives the view a real layout pass.
+        let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else {
             print("Could not draw the panel")
+            return false
+        }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            print("Could not encode the picture")
             return false
         }
         do {
