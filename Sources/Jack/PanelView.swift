@@ -26,7 +26,7 @@ struct PanelView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 28)
         }
-        .frame(width: 380, height: 600)
+        .frame(width: 380, height: 520)
     }
 
     private var header: some View {
@@ -170,7 +170,7 @@ struct ToolsView: View {
                 Tile(
                     icon: model.micMuted ? "mic.slash.fill" : "mic.fill",
                     title: "Mute Mic",
-                    subtitle: model.micMuted ? "Muted in every app" : "Mic is live",
+                    subtitle: model.micMuted ? "Muted everywhere" : "Mic is live",
                     on: model.micMuted
                 ) { model.toggleMic() }
                 Tile(

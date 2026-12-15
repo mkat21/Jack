@@ -43,7 +43,7 @@ enum Snapshot {
         let view = PanelView()
             .environmentObject(AppModel(preview: true))
             .background(Color(nsColor: .windowBackgroundColor))
-        let frame = NSRect(x: 0, y: 0, width: 380, height: 600)
+        let frame = NSRect(x: 0, y: 0, width: 380, height: 520)
         let host = NSHostingView(rootView: view)
         host.frame = frame
         // An off-screen window gives the view a real layout pass.
